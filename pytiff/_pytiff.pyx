@@ -787,8 +787,14 @@ cdef class Tiff:
 
     return self._get(y_range, x_range)
 
-  def __array__(self, dtype=None):
-    return self.__getitem__(slice(None))
+  def __array__(self, dtype=None, copy=None):
+    # numpy 2 protocol: copy=False asks for no new memory, impossible when reading from the file
+    if copy is False:
+      raise ValueError("pytiff.Tiff: reading the image always creates a new array, copy=False is not possible")
+    data = self.__getitem__(slice(None))
+    if dtype is not None:
+      data = data.astype(dtype, copy=False)
+    return data
 
   def write(self, np.ndarray data, **options):
     """Write data to the tif file.
